@@ -1,22 +1,25 @@
 export class RateLimiter {
-  private nextSlotTime: number = 0;
+  private lastRequestTime: number = 0;
+  private queue: Promise<void> = Promise.resolve();
   private minInterval: number;
 
   constructor(minInterval: number = 1000) {
     this.minInterval = minInterval;
   }
 
-  async waitForNextSlot(): Promise<void> {
-    // Reserve the slot before waiting so that concurrent callers queue up
-    // one interval apart instead of all waking up at the same time.
-    const now = Date.now();
-    const slot = Math.max(now, this.nextSlotTime);
-    this.nextSlotTime = slot + this.minInterval;
-
-    const waitTime = slot - now;
-    if (waitTime > 0) {
-      await new Promise(resolve => setTimeout(resolve, waitTime));
-    }
+  waitForNextSlot(): Promise<void> {
+    // Callers are served one at a time, and each one is spaced from the
+    // previous caller's actual start time. This keeps concurrent requests one
+    // interval apart even if a timer fires late (e.g. a blocked event loop).
+    const slot = this.queue.then(async () => {
+      const waitTime = this.lastRequestTime + this.minInterval - Date.now();
+      if (waitTime > 0) {
+        await new Promise(resolve => setTimeout(resolve, waitTime));
+      }
+      this.lastRequestTime = Date.now();
+    });
+    this.queue = slot;
+    return slot;
   }
 }
 
