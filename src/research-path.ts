@@ -5,6 +5,7 @@ import {
   ResearchResult,
 } from './deep-research.js';
 import { output } from './output-manager.js';
+import { getSearchProvider } from './search.js';
 import {
   SearchError,
   SearchResult,
@@ -42,7 +43,10 @@ export class ResearchPath {
     attempt: number = 0,
   ): Promise<SearchResult[]> {
     try {
-      return await suggestSearchProvider({ type: 'web' }).search(query);
+      return await suggestSearchProvider({
+        type: 'web',
+        provider: getSearchProvider(),
+      }).search(query);
     } catch (error) {
       if (
         error instanceof SearchError &&
