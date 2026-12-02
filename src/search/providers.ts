@@ -232,6 +232,8 @@ export class VeniceSearchProvider implements SearchProvider {
   }
 }
 
+const providerInstances = new Map<'brave' | 'venice', SearchProvider>();
+
 export function suggestSearchProvider(options: {
   type: string;
   provider?: 'brave' | 'venice' | 'hybrid';
@@ -240,11 +242,17 @@ export function suggestSearchProvider(options: {
     throw new Error('Only web search is supported');
   }
 
-  const provider = options.provider || 'brave';
+  const provider = options.provider === 'venice' ? 'venice' : 'brave';
 
-  if (provider === 'venice') {
-    return new VeniceSearchProvider();
+  // Reuse one instance per provider so per-provider state (notably the
+  // Brave rate limiter) is shared across all queries of a research run.
+  let instance = providerInstances.get(provider);
+  if (!instance) {
+    instance =
+      provider === 'venice'
+        ? new VeniceSearchProvider()
+        : new BraveSearchProvider();
+    providerInstances.set(provider, instance);
   }
-
-  return new BraveSearchProvider();
+  return instance;
 }

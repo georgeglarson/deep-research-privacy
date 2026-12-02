@@ -70,10 +70,13 @@ async function run() {
         10,
       ) || 2;
 
+    const defaultSearchProvider = process.env.SEARCH_PROVIDER || 'brave';
     const searchProviderInput =
       process.argv[5] ||
-      (await askQuestion('Search provider (brave/venice)? [brave] ')) ||
-      'brave';
+      (await askQuestion(
+        `Search provider (brave/venice)? [${defaultSearchProvider}] `,
+      )) ||
+      defaultSearchProvider;
     const searchProvider =
       searchProviderInput.toLowerCase() as SearchProviderType;
 
