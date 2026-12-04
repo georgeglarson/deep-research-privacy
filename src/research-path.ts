@@ -134,6 +134,10 @@ export class ResearchPath {
       // a rejected query would make the whole parallel batch fail and
       // discard the results of every other query.
       output.log(`Error processing query "${query}":`, error);
+      // Count this query and the deeper ones this path now skips as done
+      this.updateProgress({
+        completedQueries: this.progress.completedQueries + depth,
+      });
       // Keep what this path found at earlier depths and continue research
       return {
         learnings: [...learnings, `Error researching: ${query}`],
