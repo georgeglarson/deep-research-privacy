@@ -130,16 +130,14 @@ export class ResearchPath {
         sources: allSources,
       };
     } catch (error) {
-      if (error instanceof SearchError && error.code === 'RATE_LIMIT') {
-        // Let the rate limit error propagate up to be handled by the retry mechanism
-        throw error;
-      }
-
+      // search() has already retried rate limits, so don't rethrow here:
+      // a rejected query would make the whole parallel batch fail and
+      // discard the results of every other query.
       output.log(`Error processing query "${query}":`, error);
-      // For non-rate-limit errors, return empty results but continue research
+      // Keep what this path found at earlier depths and continue research
       return {
-        learnings: [`Error researching: ${query}`],
-        sources: [],
+        learnings: [...learnings, `Error researching: ${query}`],
+        sources,
       };
     }
   }
