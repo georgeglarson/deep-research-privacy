@@ -232,6 +232,11 @@ export class VeniceSearchProvider implements SearchProvider {
   }
 }
 
+// Brave keeps rate-limiter state, so reuse one instance for every query of a
+// research run. Venice is created per search, as before, so concurrent
+// searches don't share its LLMClient rate-limit bookkeeping.
+let braveProvider: BraveSearchProvider | undefined;
+
 export function suggestSearchProvider(options: {
   type: string;
   provider?: 'brave' | 'venice' | 'hybrid';
@@ -240,11 +245,10 @@ export function suggestSearchProvider(options: {
     throw new Error('Only web search is supported');
   }
 
-  const provider = options.provider || 'brave';
-
-  if (provider === 'venice') {
+  if (options.provider === 'venice') {
     return new VeniceSearchProvider();
   }
 
-  return new BraveSearchProvider();
+  braveProvider ??= new BraveSearchProvider();
+  return braveProvider;
 }
