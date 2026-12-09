@@ -19,23 +19,12 @@ import { batchPromises, cleanQuery } from './utils.js';
 export class ResearchPath {
   private progress: ResearchProgress;
   private config: ResearchConfig;
-  private totalQueriesAtDepth: number[];
 
   constructor(config: ResearchConfig, progress: ResearchProgress) {
     this.config = config;
     this.progress = progress;
-    // Pre-calculate total queries at each depth level
-    this.totalQueriesAtDepth = Array(config.depth).fill(0);
-    let queriesAtDepth = config.breadth;
-    for (let i = 0; i < config.depth; i++) {
-      this.totalQueriesAtDepth[i] = queriesAtDepth;
-      queriesAtDepth = Math.ceil(queriesAtDepth / 2);
-    }
-    // Set total queries to sum of all depths
-    this.progress.totalQueries = this.totalQueriesAtDepth.reduce(
-      (a, b) => a + b,
-      0,
-    );
+    // Each initial query follows one query per level down to the full depth
+    this.progress.totalQueries = config.breadth * config.depth;
   }
 
   private async search(
@@ -164,7 +153,10 @@ export class ResearchPath {
       numQueries: breadth,
     });
 
+    // Fewer initial queries than the breadth may come back (e.g. the
+    // single fallback query), so count the queries that will actually run
     this.updateProgress({
+      totalQueries: queries.length * depth,
       currentQuery: queries[0]?.query,
     });
 
