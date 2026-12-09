@@ -23,6 +23,11 @@ export class ResearchPath {
   constructor(config: ResearchConfig, progress: ResearchProgress) {
     this.config = config;
     this.progress = progress;
+    if (!Number.isInteger(config.depth) || config.depth < 1) {
+      throw new RangeError(
+        `Research depth must be a positive integer, got ${config.depth}`,
+      );
+    }
     // Each initial query follows one query per level down to the full depth
     this.progress.totalQueries = config.breadth * config.depth;
   }
